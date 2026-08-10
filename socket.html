@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebSocket Realtime Tester</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-top: 0;
+        }
+
+        .status {
+            padding: 12px;
+            background: #eee;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .connected {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .disconnected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        #messages {
+            height: 400px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .message {
+            padding: 10px;
+            margin-bottom: 8px;
+            background: #f1f1f1;
+            border-radius: 8px;
+        }
+
+        .system {
+            color: #777;
+            font-size: 13px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            flex: 1;
+            padding: 13px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 13px 20px;
+            border: 0;
+            border-radius: 8px;
+            background: #111;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            background: #aaa;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Realtime WebSocket Tester</h1>
+
+    <div id="status" class="status disconnected">
+        Connecting...
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="input-row">
+        <input
+            id="messageInput"
+            type="text"
+            placeholder="Type a message..."
+            autocomplete="off"
+        >
+
+        <button id="sendButton" disabled>
+            Send
+        </button>
+    </div>
+
+</div>
+
+<script>
+
+const WS_URL = 'wss://communication.exportersmm.com';
+
+let socket;
+
+const status = document.getElementById('status');
+const messages = document.getElementById('messages');
+const input = document.getElementById('messageInput');
+const sendButton = document.getElementById('sendButton');
+
+function addMessage(text, system = false) {
+
+    const div = document.createElement('div');
+
+    div.className = system
+        ? 'message system'
+        : 'message';
+
+    div.textContent = text;
+
+    messages.appendChild(div);
+
+    messages.scrollTop = messages.scrollHeight;
+}
+
+function connect() {
+
+    socket = new WebSocket(WS_URL);
+
+    socket.addEventListener('open', () => {
+
+        status.textContent = 'Connected';
+        status.className = 'status connected';
+
+        sendButton.disabled = false;
+
+        addMessage('Connected to WebSocket server', true);
+    });
+
+    socket.addEventListener('message', (event) => {
+
+        addMessage(event.data);
+    });
+
+    socket.addEventListener('close', () => {
+
+        status.textContent = 'Disconnected';
+        status.className = 'status disconnected';
+
+        sendButton.disabled = true;
+
+        addMessage('Connection closed', true);
+
+        setTimeout(connect, 3000);
+    });
+
+    socket.addEventListener('error', () => {
+
+        addMessage('WebSocket connection error', true);
+    });
+}
+
+function sendMessage() {
+
+    const message = input.value.trim();
+
+    if (!message) {
+        return;
+    }
+
+    if (socket.readyState !== WebSocket.OPEN) {
+        addMessage('WebSocket is not connected', true);
+        return;
+    }
+
+    socket.send(message);
+
+    addMessage('You: ' + message);
+
+    input.value = '';
+    input.focus();
+}
+
+sendButton.addEventListener('click', sendMessage);
+
+input.addEventListener('keydown', (event) => {
+
+    if (event.key === 'Enter') {
+        sendMessage();
+    }
+
+});
+
+connect();
+
+</script>
+
+</body>
+</html>
